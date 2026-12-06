@@ -39,6 +39,7 @@ from urllib import parse
 
 from mutagen import File, MutagenError, id3, mp4, flac, _vorbis
 from tempcache import TempCache
+from pymediainfo import MediaInfo
 
 # endregion
 
@@ -677,6 +678,8 @@ def open_multimedia_file(path):
         except MutagenError:
             print(f"warning: file '{path}' loading failed")
         return file
+    else:
+        file = MediaInfo.parse(path)
     return file
 
 
@@ -720,6 +723,10 @@ def get_length(file):
     file = open_multimedia_file(get_playlist_file(file))
     if file and hasattr(file, "info"):
         return file.info.length if hasattr(file.info, "length") else 0.1
+    elif file and hasattr(file, "tracks"):
+        for track in file.tracks:
+            if hasattr(track, "duration") and track.duration:
+                return track.duration / 1000
     return 0.1
 
 
