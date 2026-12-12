@@ -897,9 +897,9 @@ def get_tag(file, tag, default=None) -> str:
             ret = tags.text[0] if hasattr(tags, "text") and tags.text else default
         else:
             ret = is_list_or_tuple(tags) if tags else default
-
         return str(ret)
-    return default
+    else:
+        return default
 
 
 def make_extinf(file, interactive=False):
@@ -1293,7 +1293,7 @@ def main_cli():
         vprint(args.verbose, f"use split mode, directories={args.directories}")
         for directory in args.directories:
             vprint(args.verbose, f"make playlist for directory {directory}")
-            playlist_name = basename(normpath(directory))
+            playlist_name = basename(normpath(abspath(directory)))
             # Make multimedia list
             playlist = fn_make_playlist(
                 [directory],
@@ -1404,8 +1404,13 @@ def main_cli():
                 descending=args.descending,
             )
         # Write playlist to file
-        vprint(args.verbose, f"write playlist {args.playlist}")
-        write_playlist(args.playlist, args.open_mode, playlist, args.max_tracks)
+        playlist_name = str(
+            args.playlist
+            if args.playlist != "."
+            else abspath(args.playlist).replace("/", " ").replace("\\", " ")
+        )
+        vprint(args.verbose, f"write playlist {playlist_name}")
+        write_playlist(playlist_name, args.open_mode, playlist, args.max_tracks)
     else:
         print(
             f"warning: no multimedia files are found here: {','.join([abspath(dir) for dir in args.directories])}"
