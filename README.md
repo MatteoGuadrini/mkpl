@@ -1,20 +1,48 @@
 <img src="https://raw.githubusercontent.com/MatteoGuadrini/mkpl/main/img/mkpl_logo.svg" alt="mkpl" title="mkpl" align="right" width="150"/> **make_playlist**: Playlist maker
 ======
 
-``mkpl`` is a _command line tool_ to create playlist files (**[M3U](https://en.wikipedia.org/wiki/M3U) format**), automatically.
+# mkpl
+
+**A command-line tool to create M3U playlist files automatically from your local audio and video collection.**
+
+`mkpl` scans directories, filters media files by format, name pattern, size, BPM, duration and metadata tags, then writes a standards-compliant M3U playlist with optional `EXTINF` metadata, cover image references, remote links and merged playlists.
+
+---
 
 ## Table of Contents
 
-- [Installation](#installation)
-- [Command Arguments](#command-arguments)
-- [Examples](#examples)
-- [Python Module Usage](#use-it-like-python-module)
-- [Contributing](#open-source)
-- [License & Acknowledgments](#acknowledgments)
+1. [Features](#features)
+2. [Requirements](#requirements)
+3. [Installation](#installation)
+4. [Command Arguments](#command-arguments)
+5. [Examples](#examples)
+6. [Python Module Usage](#python-module-usage)
+7. [Supported Formats](#supported-formats)
+8. [Tag Filtering](#tag-filtering)
+9. [How It Works](#how-it-works)
+10. [Contributing](#contributing)
+11. [License & Acknowledgments](#license--acknowledgments)
+
+---
+
+## Features
+
+- Recursively scans one or more directories for multimedia files.
+- Detects audio and video files from a broad built-in extension list, with the ability to add custom formats.
+- Filters by include/exclude regular expressions, file format, file size, BPM, track length and maximum track count.
+- Reads metadata tags (artist, title, album, genre, bpm, etc.) from MP3, MP4/M4A, FLAC and WMA files using **mutagen**.
+- Writes M3U playlists with optional `#EXTINF` duration/artist/title lines and a playlist image.
+- Supports remote HTTP links inside the playlist and merging of existing playlists.
+- Sorts by name, date, track, year, size, length, BPM or publisher, with optional shuffle and descending order.
+- Optional interactive confirmation, file counting, splitting by directory and caching.
+- Configurable text encoding (UTF-8, ASCII, UNICODE).
+- Can be used as a CLI tool or imported as a Python library.
+
+---
 
 ## Installation
 
-To install ``mkpl``, choose one of the following methods:
+To install `mkpl`, choose one of the following methods.
 
 ### Option 1: PyPI Installation (Recommended)
 
@@ -27,14 +55,13 @@ pip install make_playlist
 pip install --user make_playlist
 ```
 
-Use external tools like [`pipx`](https://pipx.pypa.io/stable/) and/or [`uv`](https://docs.astral.sh/uv/)
-(they create virtual environments for you); upgrading is done via a specific subcommand
+Use external tools like [`pipx`](https://pipx.pypa.io/stable/) and/or [`uv`](https://docs.astral.sh/uv/) (they create virtual environments for you); upgrading is done via a specific subcommand:
 
 ```console
 pipx install make_playlist && pipx upgrade-all || uv pip install make_playlist --upgrade
 ```
 
-Deactivate the externally managed file, temporarily or permanently
+Deactivate the externally managed file, temporarily or permanently:
 
 ```console
 pip install make_playlist --break-system-packages || python3 -m pip config set global.break-system-packages true
@@ -48,9 +75,17 @@ $ cd mkpl
 $ pip install .
 ```
 
+Or run the script directly:
+
+```bash
+python mkpl.py --help
+```
+
+---
+
 ## Command Arguments
 
-``mkpl`` supports numerous command-line arguments for flexible playlist creation. Below is a comprehensive reference:
+`mkpl` supports numerous command-line arguments for flexible playlist creation. The positional `playlist` argument is the output playlist file name; if omitted, it defaults to the current directory name.
 
 ### Basic Options
 
@@ -58,7 +93,7 @@ $ pip install .
 |-------|------|-------------|-----------|
 | -d | --directories | Directories containing multimedia files | Path of directories |
 | -e | --exclude-dirs | Exclude specific directory paths | Path of directories |
-| -r | --recursive | Recursively search directories | — |
+| -r | --recursive | Recursively search directories | - |
 
 ### File Format Options
 
@@ -94,8 +129,8 @@ $ pip install .
 | Short | Long | Description | Arguments |
 |-------|------|-------------|-----------|
 | -F | --file | Add additional files | File paths |
-| -Q | --audio | Include only audio files | |
-| -W | --video | Include only video files | |
+| -Q | --audio | Include only audio files | - |
+| -W | --video | Include only video files | - |
 | -l | --link | Add remote file links | HTTP/HTTPS URLs |
 | -j | --join | Join other playlist files | Playlist file paths |
 | -k | --other-playlists | Include other playlists | Playlist file paths |
@@ -140,6 +175,14 @@ $ pip install .
 | -v | --verbose | Enable debug output |
 | -E | --explain-error | Show detailed error traceback |
 | -V | --version | Display version information |
+| -h | --help | Show help message |
+
+**Mutually exclusive groups:**
+
+- `--audio` and `--video` cannot be used together.
+- Path separator options (`--windows`, `--unix`) are grouped separately.
+
+---
 
 ## Examples
 
@@ -230,219 +273,145 @@ $ pip install .
     mkpl -d "new_collection" -r "my music.m3u" -t "My Collection" -g "UTF-8" -I "new_collection/cover.jpg"
     ```
 
-13. **Include track information (#EXTINF), automatically or interactive:**
+13. **Include `#EXTINF` metadata lines:**
 
     ```bash
-    mkpl -d "HeavyMetal/Master of Puppets" -N "master"
-    cat "master.m3u"
-    #EXTM3U
-    #EXTINF:516,Metallica - Master of Puppets
-    HeavyMetal/Master Of Puppets/02 - Master Of Puppets.mp3
+    mkpl -d "my_mp3_collection" -r -N "my music.m3u"
     ```
+
+14. **Sort by year, descending, with unique files:**
 
     ```bash
-    mkpl -d "HeavyMetal/Master of Puppets" -NK "master"
-    File: HeavyMetal/Master Of Puppets/02 - Master Of Puppets.mp3
-    Enter artist name []: Metallica
-    Enter title name: Master of Puppets
-    File: HeavyMetal/Master Of Puppets/01 - Battery.mp3
-    Enter artist name [Metallica]: 
-    Enter title name: Battery
-    File: HeavyMetal/Master Of Puppets/03 - The Thing That Should Not Be.mp3
-    cat "master.m3u"
-    #EXTM3U
-    #EXTINF:516,Metallica - Master of Puppets
-    HeavyMetal/Master Of Puppets/02 - Master Of Puppets.mp3
+    mkpl -d "my_mp3_collection" -r -y -D -u "my music.m3u"
     ```
 
-### Sorting & Organization
+### Interactive & Utility
 
-14. **Sort by various criteria:**
+15. **Confirm each file interactively:**
 
     ```bash
-    mkpl -d "new_collection" -r "my music.m3u" -o        # by name
-    mkpl -d "new_collection" -r "my music.m3u" -O        # by date
-    mkpl -d "new_collection" -r "my music.m3u" -T        # by track
-    mkpl -d "new_collection" -r "my music.m3u" -y        # by year
-    mkpl -d "new_collection" -r "my music.m3u" -Z        # by size
-    mkpl -d "new_collection" -r "my music.m3u" -G        # by bpm
-    mkpl -d "new_collection" -r "my music.m3u" -H        # by publisher
-    mkpl -d "new_collection" -r "my music.m3u" -L -D     # by length (descending)
+    mkpl -d "my_mp3_collection" -r -R "my music.m3u"
     ```
 
-15. **Split into multiple playlists:**
+16. **Split into separate playlists per directory:**
 
     ```bash
-    mkpl -d "folder1" "folder2" "folder3" -r "my_music.m3u" -S
-    # Results in: my_music.m3u, folder1.m3u, folder2.m3u, folder3.m3u
+    mkpl -d "my_mp3_collection" -r -S "my music.m3u"
     ```
 
-### Metadata Filtering
-
-16. **Filter by artist and album:**
+17. **Filter by metadata tag:**
 
     ```bash
-    mkpl -d "HeavyMetal" -Y artist=Metallica -Y album="Master of Puppets" -- "MoP.m3u"
+    mkpl -d "my_mp3_collection" -r -Y artist "Metallica" "my music.m3u"
     ```
 
-### Interactive & Utility Operations
-
-17. **Count files:**
+18. **Enable debug output and detailed errors:**
 
     ```bash
-    mkpl -d "new_collection" -r -C
-    # Output: 4023
+    mkpl -d "my_mp3_collection" -r -v -E "my music.m3u"
     ```
 
-18. **Interactive confirmation for each file:**
+---
 
-    ```bash
-    mkpl -d "new_collection" -r -R
-    Add file new_collection/sample1.mp3 to playlist? [Y/n]: y
-    ```
+## Python Module Usage
 
-19. **Append to existing playlist without duplicates:**
-
-    ```bash
-    mkpl -d "new_collection" -rsu "my music.m3u" -a
-    ```
-
-20. **Speed process with cache:**
-
-    ```bash
-    mkpl -d "new_collection" -r -n 300 "my music.m3u" -a # for 5 minutes read the cache if playlist is same
-    ```
-
-### List of filter tags
-
-| Name | Supported |
-|------|-----------|
-| album | mp3, mp4, flac, wma |
-| artist | mp3, mp4, flac, wma |
-| genre | mp3, mp4, flac, wma |
-| title | mp3, mp4, flac, wma |
-| year | mp3, mp4, flac, wma |
-| track | mp3, mp4, flac, wma |
-| bpm | mp3, mp4, flac, wma |
-| comment | mp3, mp4, flac, wma |
-| publisher | mp3, mp4, flac, wma |
-
-## Use it like Python module
-
-You can use `mkpl` programmatically in your Python projects to build and write playlists dynamically.
-
-### Quick Start
-
-Import the main functions:
+The module exposes several helpers and data structures via `__all__`:
 
 ```python
-from make_playlist import make_playlist, write_playlist
-```
-
-Basic example — create and write a playlist:
-
-```python
-from make_playlist import make_playlist, write_playlist, sort_playlist
-
-# Generate playlist
-playlist = make_playlist(
-    directories=["/path/to/music"],
-    extensions=["mp3", "flac"],
-    recursive=True,
-    filters=[("artist", "Metallica")],
-    add_info=True
-)
-
-# Sort playlist
-sort_playlist(playlist, sortby_name=True)
-
-# Write to file
-write_playlist(
-    "output.m3u",
-    "wt",
-    playlist,
-    title="Metallica Collection",
-    encoding="utf-8"
+from mkpl import (
+    make_playlist,
+    write_playlist,
+    sort_playlist,
+    Playlist,
+    PlaylistEntry,
+    PlaylistFilter,
 )
 ```
 
-### Important Notes
+### Core functions
 
-- `make_playlist()` returns a `Playlist` object containing `PlaylistEntry` items
-- You can iterate, filter, or convert results to a list before writing
-- Most CLI flags are exposed as keyword arguments (e.g., `recursive`, `unique`, `add_info`, `encoding`, `title`, `image`)
-- Use `encoding='utf-8'` parameter for UTF-8 encoded output
-- `pathlib.Path` objects are fully supported
+- **`make_playlist(...)`** - Scans directories and builds the list of matching media files.
+- **`write_playlist(...)`** - Serializes a `Playlist` object to an M3U file.
+- **`sort_playlist(...)`** - Sorts playlist entries by a given key.
 
-### Python Examples
+### Data structures (namedtuples)
 
-**Example 1: Write UTF-8 playlist with metadata**
+| Name | Fields |
+|---|---|
+| `Playlist` | `files`, `ext`, `name`, `encoding` |
+| `PlaylistEntry` | `file`, `image`, `extinf` |
+| `PlaylistFilter` | `key`, `value` |
+| `PlaylistExtensions` | `length`, `artist`, `title` |
+| `FileTags` | `mp3`, `mp4`, `flac`, `wm` |
 
-```python
-from pathlib import Path
-
-plist = make_playlist(
-    Path('/Music/collections'),
-    ('mp3',),
-    recursive=True
-)
-
-write_playlist(
-    Path('/Music/AtoF.m3u'),
-    'wt',
-    plist,
-    encoding='utf-8',
-    title='A–F Collection',
-    image=Path('/Music/cover.jpg')
-)
-```
-
-**Example 2: Inspect and filter results**
+### Example
 
 ```python
-results = make_playlist(
-    '/Music/collections',
-    ('mp3', 'flac'),
-    recursive=True
-)
+from mkpl import make_playlist, write_playlist
 
-for entry in results:
-    print(f"File: {entry.file}")
-    if entry.extinf:
-        print(f"Info: {entry.extinf}")
+playlist = make_playlist(directories=["/home/user/Music"])
+write_playlist(playlist, "/home/user/out.m3u")
 ```
 
-**Example 3: Advanced filtering with metadata**
+---
 
-```python
-playlist = make_playlist(
-    '/Music/HeavyMetal',
-    ('mp3',),
-    recursive=True,
-    filters=[
-        ('artist', 'Metallica'),
-        ('album', 'Master of Puppets')
-    ],
-    add_info=True
-)
+## Supported Formats
 
-write_playlist('/Music/MoP.m3u', 'wt', playlist)
-```
+Formats are defined by three module-level sets: `AUDIO_FORMAT`, `VIDEO_FORMAT` and their union `FILE_FORMAT`.
 
-### API Reference
+**Audio:** `mp1`, `mp2`, `mp3`, `aac`, `ogg`, `wav`, `wma`, `m4a`, `m4b`, `aiff`, `flac`, `alac`, `opus`, `ape`, `webm`, `wv`, `tta`, `dsf`, `dff`, `mka`, `mid`, `midi`, `kar`, `spx`, `amr`
 
-See function docstrings for complete parameter documentation:
+**Video:** `mp4`, `mp4v`, `m4v`, `avi`, `xvid`, `divx`, `mkv`, `mpeg`, `mpg`, `mov`, `wmv`, `flv`, `f4v`, `vob`, `asf`, `3gp`, `3g2`, `3gp2`, `ogv`, `ogm`, `webm`, `m2ts`, `mts`, `ts`, `m2v`, `rm`, `rmvb`, `mxf`
 
-```python
-from make_playlist import make_playlist, write_playlist, sort_playlist
+You can extend the accepted set at runtime through the `-i/--include` option or by adding to `FILE_FORMAT` when importing the module.
 
-help(make_playlist)
-help(sort_playlist)
-help(write_playlist)
-```
-   
+---
+
+## Tag Filtering
+
+The `TAG_FILTER` dictionary maps generic tag names to the correct key for each container format. This lets `mkpl` read the same logical field (`album`, `artist`, `genre`, `title`, `year`, `track`, `bpm`, `comment`, `publisher`) regardless of whether the file is MP3, MP4, FLAC or WMA.
+
+| Field | MP3 | MP4 | FLAC | WMA |
+|---|---|---|---|---|
+| album | `TALB` | `©alb` | `album` | `WM/AlbumTitle` |
+| artist | `TPE1` | `©ART` | `artist` | `WM/Artist` |
+| genre | `TCON` | `©gen` | `genre` | `WM/Genre` |
+| title | `TIT2` | `©nam` | `title` | `WM/Title` |
+| year | `TDOR` | `©day` | `year` | `WM/Year` |
+| track | `TRCK` | `trkn` | `tracknumber` | `WM/TrackNumber` |
+| bpm | `TBPM` | `tmpo` | `bpm` | `WM/BeatsPerMinute` |
+| comment | `COMM` | `tm©cmt` | `comment` | `WM/Description` |
+| publisher | `TPUB` | `©pub` | `publisher` | `WM/Publisher` |
+
+---
+
+## How It Works
+
+1. **Argument parsing** - `get_args()` builds the CLI using `argparse`, with mutually exclusive groups for media type, ordering and separators.
+2. **Directory scan** - Each directory in `--directories` is walked recursively when `--recursive` is set; excluded directories are skipped.
+3. **Format detection** - Files are matched against `FILE_FORMAT` (plus any `--include` additions) and filtered by `--audio` / `--video`.
+4. **Filtering** - Inclusion and exclusion regexes, size limits, BPM range, length range and maximum track count are applied.
+5. **Metadata extraction** - For supported containers, `mutagen` reads tags and duration to build `#EXTINF` lines.
+6. **Ordering** - The track list is optionally shuffled and sorted by the chosen key.
+7. **Writing** - The playlist is written with the chosen encoding, title, image and any remote links, or merged/appended into an existing playlist.
+
+The `EXPLAIN_ERROR` global toggles verbose traceback output for debugging.
+
+---
+
+## Contributing
+
+Contributions are welcome. Open an issue or pull request on the [GitHub repository](https://github.com/MatteoGuadrini/mkpl) to report bugs, suggest features or submit improvements.
+
+---
+
 ## Open source
+
 _mkpl_ is an open source project. Any contribute, It's welcome.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+The project uses **mutagen** for metadata handling and **tempcache** for caching, and follows the [M3U](https://en.wikipedia.org/wiki/M3U) playlist format specification.
 
 **A great thanks**.
 
